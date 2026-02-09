@@ -1,0 +1,19 @@
+# WordPress backup files (large)
+*.sql
+mwp_db/
+wp-content/
+uploads/
+
+# Reference screenshots
+Screenshot *.png
+
+# Python extraction scripts (tooling, not part of site)
+*.py
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backups
+*.bak
+*.backup
