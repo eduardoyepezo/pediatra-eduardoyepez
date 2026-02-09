@@ -1,22 +1,28 @@
-/* ═══════════════════════════════════════════
+/* ═══════════════════════════════════════════════════
    Dr. Eduardo Yépez — Pediatra Neonatólogo
-   Scripts
-   ═══════════════════════════════════════════ */
+   Scripts — Enhanced interactions & animations
+   ═══════════════════════════════════════════════════ */
 
 (function () {
   'use strict';
 
-  /* ── DOM refs ── */
-  const navbar = document.getElementById('navbar');
-  const hamburger = document.getElementById('hamburger');
-  const navLinks = document.getElementById('navLinks');
-  const navOverlay = document.getElementById('navOverlay');
-  const allNavAnchors = navLinks.querySelectorAll('a');
-  const form = document.getElementById('appointmentForm');
+  /* ── Check for reduced motion preference ── */
+  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ── Sticky navbar shadow ── */
+  /* ── DOM refs ── */
+  var navbar = document.getElementById('navbar');
+  var hamburger = document.getElementById('hamburger');
+  var navLinks = document.getElementById('navLinks');
+  var navOverlay = document.getElementById('navOverlay');
+  var allNavAnchors = navLinks.querySelectorAll('a');
+  /* (appointment form removed — booking now via WhatsApp link) */
+
+  /* ── Sticky navbar ── */
+  var lastScroll = 0;
   function handleScroll() {
-    navbar.classList.toggle('scrolled', window.scrollY > 20);
+    var scrollY = window.scrollY;
+    navbar.classList.toggle('scrolled', scrollY > 30);
+    lastScroll = scrollY;
     updateActiveLink();
   }
   window.addEventListener('scroll', handleScroll, { passive: true });
@@ -40,15 +46,23 @@
   });
   navOverlay.addEventListener('click', closeMenu);
 
+  /* Close on Escape key */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && navLinks.classList.contains('active')) {
+      closeMenu();
+      hamburger.focus();
+    }
+  });
+
   /* Close menu on link click */
   allNavAnchors.forEach(function (a) {
     a.addEventListener('click', closeMenu);
   });
 
   /* ── Active nav link on scroll ── */
-  const sections = document.querySelectorAll('section[id]');
+  var sections = document.querySelectorAll('section[id]');
   function updateActiveLink() {
-    var scrollPos = window.scrollY + 120;
+    var scrollPos = window.scrollY + 220;
     sections.forEach(function (section) {
       var top = section.offsetTop;
       var height = section.offsetHeight;
@@ -64,51 +78,54 @@
     });
   }
 
-  /* ── Scroll animations ── */
-  var animatedEls = document.querySelectorAll('[data-animate]');
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
+  /* ── Scroll animations with stagger support ── */
+  if (!prefersReduced) {
+    var animatedEls = document.querySelectorAll('[data-animate]');
+    var STAGGER_DELAY = 120; /* ms between staggered items */
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          var el = entry.target;
+          var stagger = el.getAttribute('data-stagger');
+          var delay = stagger !== null ? parseInt(stagger, 10) * STAGGER_DELAY : 0;
+
+          setTimeout(function () {
+            el.classList.add('visible');
+          }, delay);
+
+          observer.unobserve(el);
+        }
+      });
+    }, {
+      threshold: 0.1,
+      rootMargin: '0px 0px -60px 0px'
     });
-  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
 
-  animatedEls.forEach(function (el) {
-    observer.observe(el);
-  });
-
-  /* ── Form submission ── */
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      var nombre = form.nombre.value.trim();
-      var correo = form.correo.value.trim();
-      var fecha = form.fecha.value;
-      var hora = form.hora.value;
-
-      /* Build WhatsApp message */
-      var msg = 'Hola Dr. Eduardo Yépez, me gustaría agendar una cita.\n\n'
-        + 'Nombre: ' + nombre + '\n'
-        + 'Correo: ' + correo + '\n'
-        + 'Fecha: ' + fecha + '\n'
-        + 'Hora: ' + hora;
-
-      var waUrl = 'https://wa.me/593982557886?text=' + encodeURIComponent(msg);
-      window.open(waUrl, '_blank');
-
-      form.reset();
+    animatedEls.forEach(function (el) {
+      observer.observe(el);
     });
   }
 
-  /* ── Set min date for appointment ── */
-  var fechaInput = document.getElementById('fecha');
-  if (fechaInput) {
-    var today = new Date().toISOString().split('T')[0];
-    fechaInput.setAttribute('min', today);
+  /* ── Gentle parallax on hero background ── */
+  if (!prefersReduced) {
+    var heroBg = document.querySelector('.hero-bg img');
+    if (heroBg) {
+      var heroSection = document.querySelector('.hero');
+      var heroHeight = heroSection ? heroSection.offsetHeight : 900;
+
+      window.addEventListener('scroll', function () {
+        if (window.scrollY < heroHeight) {
+          var offset = window.scrollY * 0.25;
+          heroBg.style.transform = 'translateY(' + offset + 'px) scale(1.08)';
+        }
+      }, { passive: true });
+
+      /* Initial scale for parallax headroom */
+      heroBg.style.transform = 'scale(1.08)';
+    }
   }
+
 
   /* ── Initial call ── */
   handleScroll();
